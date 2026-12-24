@@ -295,3 +295,68 @@ OHJE = {
               'available.'),
     ],
 }
+
+# ------------------------------------------------------------------ pelaajat, chat ja hallinta
+_LISA = {
+    # avain: (suomi, English)
+    'vl_kisa': ('Kisa', 'Game'), 'vl_pelaajat': ('Pelaajat', 'Players'),
+    'vl_hallinta': ('Hallinta', 'Manage'),
+    'yksityisviesti': ('Yksityisviesti valitulle', 'Private message to selected'),
+    'laheta_viesti': ('Lähetä', 'Send'), 'mykista': ('Mykistä', 'Mute'),
+    'poista_mykistys': ('Poista mykistys', 'Unmute'), 'peliin': ('Peliin', 'Into game'),
+    'pois_pelista': ('Pois pelistä (aulassa)', 'Out of game (lobby)'),
+    'potku_minuutit': ('Porttikielto minuutteina (0 = pääsee heti takaisin)',
+                       'Ban in minutes (0 = can rejoin at once)'),
+    'potkaise': ('Potkaise', 'Kick'),
+    'varmista_potku': ('Potkaistaanko {nimi} [{n}] ulos {m} minuutiksi?',
+                       'Kick {nimi} [{n}] out for {m} minutes?'),
+    'valitse_pelaaja': ('Valitse ensin pelaaja listasta.', 'Select a player in the list first.'),
+    'odottaa': ('odottaa', 'waiting'), 'botit': ('Botit', 'Bots'),
+    'botti_kentat': ('Taso, nimi ja joukkue', 'Level, name and team'),
+    'lisaa_botti': ('Lisää botti', 'Add bot'), 'listaa_botit': ('Listaa botit', 'List bots'),
+    'botin_id': ('Botin numero (näkyy listauksessa)', 'Bot number (shown in the list)'),
+    'poista_botti': ('Poista botti', 'Remove bot'), 'vaihda_joukkue': ('Vaihda joukkue', 'Set team'),
+    'autobotit': ('Autobots', 'Autobots'), 'anna_botin_nimi': ('Anna botin nimi.', 'Enter a bot name.'),
+    'chat_ja_naytto': ('Chat ja näyttö', 'Chat and display'),
+    'julkinen_chat': ('Julkinen keskustelu', 'Public chat'),
+    'chat_reg': ('Rekisteröityneet', 'Registered'),
+    'nayta_jaalla': ('Näytä jäällä', 'Show on the ice'),
+    'piilota_jaalla': ('Piilota jäällä', 'Hide on the ice'),
+    'nimet': ('Nimet', 'Names'), 'joukkueet': ('Joukkueet', 'Teams'), 'kaikki': ('Kaikki', 'All'),
+    'viestit_ja_ajastin': ('Tervehdykset ja ajastin', 'Greetings and timer'),
+    'tervehdys': ('Tervehdysteksti', 'Hello text'),
+    'admin_tervehdys': ('Admin-tervehdys', 'Admin hello text'),
+    'taukoajastin': ('Taukoajastin: minuutit ja teksti', 'Break timer: minutes and text'),
+    'aseta': ('Aseta', 'Set'), 'hostin_asetukset': ('Hostin asetukset', 'Host settings'),
+    'pelaajamaara': ('Pelaajien enimmäismäärä', 'Maximum number of players'),
+    'odotusaika': ('Odotusaika kisojen välissä (s)', 'Wait time between games (s)'),
+    'pelisalasana': ('Pelin salasana', 'Game password'),
+    'poista_salasana': ('Poista salasana', 'No password'),
+    'vain_hostille': ('Osa asetuksista voi vaatia isännän oikeudet. Hostin vastaus näkyy lokissa.',
+                      'Some settings may need host rights. The host reply is shown in the log.'),
+    'viesti_sana': ('viesti', 'message'),
+    'vain_admineille': ('Vain admineille', 'Admins only'),
+    'anna_luku': ('Anna luku väliltä {a}-{b}.', 'Enter a number from {a} to {b}.'),
+}
+for _avain, (_fi, _en) in _LISA.items():
+    TEKSTIT['fi'][_avain] = _fi
+    TEKSTIT['en'][_avain] = _en
+
+OHJE['fi'] += [
+    ('h', 'Pelaajat, chat ja hallinta'),
+    ('p', 'Keskellä on välilehdet Kisa, Pelaajat ja Hallinta. Pelaajat-välilehdellä valitaan '
+          'pelaaja listasta ja lähetetään yksityisviesti, mykistetään, siirretään peliin tai '
+          'pois tai potkaistaan. Samalla välilehdellä hallitaan botteja.'),
+    ('p', 'Lokin alla olevasta kentästä lähetetään viesti chattiin. Kauttaviivalla alkava teksti '
+          'lähetetään komentona.'),
+    ('p', 'Kun ikkunaa pienennetään, sarakkeet siirtyvät allekkain ja sivua voi vierittää.'),
+]
+OHJE['en'] += [
+    ('h', 'Players, chat and management'),
+    ('p', 'The middle column has the tabs Game, Players and Manage. On the Players tab select a '
+          'player and send a private message, mute, move in or out of the game, or kick. Bots are '
+          'managed on the same tab.'),
+    ('p', 'Use the field below the log to send a chat message. Text starting with a slash is sent '
+          'as a command.'),
+    ('p', 'When the window is made smaller the columns stack and the page can be scrolled.'),
+]

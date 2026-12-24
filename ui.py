@@ -33,6 +33,7 @@ OK = '#4fcf9a'
 VIRHE = '#ef7b7b'
 TUMMA = '#05121a'       # teksti vaaleiden nappien päällä
 VALITTU = '#173345'     # primary 20 % taustan päällä
+HIMMEA_VARI = TEKSTI3
 
 _perhe = 'Segoe UI'
 
@@ -157,6 +158,10 @@ class Nappi(tk.Label):
         self.bind('<Leave>', lambda e: self._aseta_hover(False))
         self.bind('<ButtonRelease-1>', self._klikattu)
         self._piirra(leveys or 40)
+
+    def aseta_variantti(self, nimi):
+        self._v = VARIANTIT[nimi]
+        self._piirra(self._pw)
 
     def _koko(self, e):
         if self._leveys is None and abs(e.width - self._pw) > 0 and e.width > 4:

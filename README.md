@@ -27,6 +27,14 @@ Muut painikkeet: **Käynnistä** (`/start`), **Pysäytä** (`/stop`), **Autohost
 (`/autohost on|off`) sekä **Lähetä vieheet ja väliajat** (`/lures`, `/results`).
 Komennot näkyvät ruudussa ennen lähetystä, ja **Kopioi** vie ne leikepöydälle.
 
+## Pelaajat, chat ja hallinta
+
+- **Pelaajat-välilehti:** yksityisviesti, mykistys, peliin/pois pelistä, potkaisu ja botit.
+- **Hallinta-välilehti:** julkinen chat, nimet jäällä, tervehdykset, taukoajastin,
+  pelaajamäärä, odotusaika, pelin salasana ja autoban.
+- **Lokin alla oleva kenttä:** viesti chattiin; kauttaviivalla alkava teksti on komento.
+  Kaikki komennot: [pp2.propilkki.net/komennot](https://pp2.propilkki.net/komennot/).
+
 ## Seuranta
 
 Oikealla näkyy hostin tila (julkinen `/info.json`): onko kisa käynnissä ja kuinka paljon aikaa on jäljellä, vai onko host lobbyssa odottamassa seuraavan kisan alkua, sekä vesistö, pelimuoto ja pelaajat. Hostin loki näyttää lähetetyt komennot ja kun admin-salasana on annettu, hostin chatin tapahtumat (esim. vastaus komentoon). Chatin seurannan voi kytkeä pois.

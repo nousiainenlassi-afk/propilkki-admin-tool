@@ -30,6 +30,7 @@ from kieli import (OHJE, TULOKSET, TULOS_KOODIT, VIEHETILA_KOODIT, VIEHETILAT, a
                    koodi_nimesta, muoto_nimi, t, tulos_nimi, viehelaji_nimi, viehetila_nimi,
                    vuodenaika_nimi)
 from seuranta import ChatSeuranta, hae_info
+from toiminnot import Toiminnot
 from lakes import AJAT, JARVET, KESTOT, VIEHEITA, VIEHELAJIT, VUODENAJAT, sallitut_muodot, viehekoodi
 
 # ------------------------------------------------------------------------ HTTP
@@ -56,14 +57,15 @@ def http_laheta(ip, portti, kayttaja, salasana, komennot, viive=0.5):
         tunnus = base64.b64encode(f'{kayt}:{salasana}'.encode('latin-1', 'replace')).decode()
         try:
             for k in komennot:
-                data = urllib.parse.urlencode({'c': k}, encoding='iso-8859-1').encode()
+                data = urllib.parse.urlencode({'c': k}, encoding='iso-8859-1', errors='replace').encode()
                 req = urllib.request.Request(url, data=data, headers={
                     'Authorization': 'Basic ' + tunnus,
                     'Content-Type': 'application/x-www-form-urlencoded'})
                 with urllib.request.urlopen(req, timeout=6) as r:
                     r.read()
                 time.sleep(viive)
-            return True, t('lahetetty', k=', '.join(c.split()[0] for c in komennot))
+            return True, t('lahetetty', k=', '.join(c.split()[0] if c.startswith('/') else t('viesti_sana')
+                                              for c in komennot))
         except urllib.error.HTTPError as e:
             if e.code == 401 and kayt != kayttajat[-1]:
                 continue
@@ -77,21 +79,22 @@ def http_laheta(ip, portti, kayttaja, salasana, komennot, viive=0.5):
 
 # --------------------------------------------------------------------- sovellus
 
-VERSIO = '1.4.0'
+VERSIO = '1.5.0'
 REPO_URL = 'https://github.com/nousiainenlassi-afk/propilkki-admin-tool'
 
 TYOKALUT_URL = 'https://propilkkitulospalvelu.fi/#/tyokalut'
 RUUTU_W, RUUTU_H = 136, 172
 
 
-class App(tk.Tk):
+class App(Toiminnot, tk.Tk):
     def __init__(self):
         super().__init__()
         ui.lataa_fontit()
         self._aseta_kieli_alussa()
         self.title('Pro Pilkki 2 · Admin tool')
-        self.geometry('1450x990')
-        self.minsize(1240, 700)
+        self.geometry(f'{min(1450, self.winfo_screenwidth() - 20)}x'
+                      f'{min(990, self.winfo_screenheight() - 90)}')
+        self.minsize(560, 480)
 
         self.jarvi = JARVET[0]
         self.vuodenaika = tk.IntVar(value=3)
@@ -123,6 +126,7 @@ class App(tk.Tk):
         self._chat_avain = None
         self._chat_edell = None
         self.sk_kuvaviite = None
+        self._toimintojen_tila()
 
         self._teema()
         self._ui()
@@ -203,6 +207,8 @@ class App(tk.Tk):
         if not valmis:
             self._info, self._info_virhe = None, None
         self._nayta_info(valmis)
+        self._paivita_pelaajalista()
+        self._asettele()
         self._chat_tikki(ip, portti)
         self.after(1000, self._seuranta_tikki)
 
@@ -328,9 +334,9 @@ class App(tk.Tk):
         st.map('TCheckbutton', background=[('active', PINTA)], indicatorcolor=[('selected', KOROSTE)],
                foreground=[('active', '#ffffff')])
         st.configure('TEntry', fieldbackground=PANEELI, foreground=TEKSTI,
-                     insertcolor=TEKSTI, padding=6)
+                     insertcolor=TEKSTI, padding=4)
         st.configure('TCombobox', fieldbackground=PANEELI, background=PANEELI,
-                     foreground=TEKSTI, arrowcolor=TEKSTI2, padding=6)
+                     foreground=TEKSTI, arrowcolor=TEKSTI2, padding=4)
         st.map('TCombobox', fieldbackground=[('readonly', PANEELI), ('disabled', PINTA)],
                foreground=[('disabled', HIMMEA)], selectbackground=[('readonly', PANEELI)],
                selectforeground=[('readonly', TEKSTI)])
@@ -360,23 +366,17 @@ class App(tk.Tk):
                                      (t('tyokalut_nappi'), lambda: webbrowser.open(TYOKALUT_URL), 120)):
             yp.lisaa_nappi(Nappi(yp, teksti, komento, 'secondary', 40, lev, bg='#0a1017'))
 
-        runko = tk.Frame(self, bg=BG)
-        runko.pack(fill='both', expand=True, padx=16, pady=(14, 14))
-        vasen = tk.Frame(runko, bg=BG)
-        vasen.pack(side='left', fill='both', expand=True)
-        sk = tk.Frame(runko, bg=BG, width=372)
-        sk.pack(side='right', fill='y', padx=(12, 0))
-        sk.pack_propagate(False)
-        oikea = tk.Frame(runko, bg=BG, width=372)
-        oikea.pack(side='right', fill='y', padx=(12, 0))
-        oikea.pack_propagate(False)
+        vasen, oikea, sk = self._rakenna_runko(BG)
 
         # ------------------------------------------------ vasen: otsikko + vesistölista
         tk.Label(vasen, text=t('ylaotsikko'), bg=BG, fg=JAA, font=F(9, True), anchor='w').pack(fill='x')
         tk.Label(vasen, text='Admin tool', bg=BG, fg=TEKSTI, font=F(28, True), anchor='w').pack(fill='x')
-        tk.Label(vasen, text=t('alaotsikko'), bg=BG, fg=TEKSTI2, font=F(10), anchor='w',
-                 justify='left', wraplength=620).pack(fill='x', pady=(0, 10))
+        selite = tk.Label(vasen, text=t('alaotsikko'), bg=BG, fg=TEKSTI2, font=F(10), anchor='w',
+                          justify='left', wraplength=360)
+        selite.pack(fill='x', pady=(0, 10))
+        selite.bind('<Configure>', lambda e: selite.configure(wraplength=max(e.width - 8, 200)))
         lista = Kortti(vasen, venyta=True)
+        lista.configure(height=560)
         lista.pack(fill='both', expand=True)
         ls = lista.sisa
         pieni_otsikko(ls, t('hae_vesistoa')).pack(fill='x')
@@ -408,11 +408,12 @@ class App(tk.Tk):
         def ryhma(s, otsikko_txt, arvot, var):
             pieni_otsikko(s, otsikko_txt).pack(fill='x')
             f = tk.Frame(s, bg=PINTA)
-            f.pack(fill='x', pady=(0, 6))
+            f.pack(fill='x', pady=(0, 1))
             for k, nimi in arvot.items():
                 ttk.Radiobutton(f, text=nimi, value=k, variable=var).pack(side='left', padx=(0, 12))
 
-        a = kortti(oikea)
+        kisa = self._rakenna_valilehdet(oikea)
+        a = kortti(kisa)
         a.pack(fill='x', pady=(0, 10))
         s = a.sisa
         otsikko(s, t('era_asetukset')).pack(fill='x', pady=(0, 6))
@@ -426,7 +427,7 @@ class App(tk.Tk):
         self.paikka_cb = ttk.Combobox(s, textvariable=self.paikka, state='readonly')
         self.paikka_cb.pack(fill='x')
 
-        b = kortti(oikea)
+        b = kortti(kisa)
         b.pack(fill='x', pady=(0, 10))
         s = b.sisa
         otsikko(s, t('viehe_ryhma')).pack(fill='x', pady=(0, 6))
@@ -443,27 +444,27 @@ class App(tk.Tk):
                      values=[tulos_nimi(k) for k in TULOS_KOODIT]).pack(fill='x', pady=(0, 8))
         Nappi(s, t('laheta_asetukset'), self.laheta_asetukset, 'secondary', 38).pack(fill='x')
 
-        d = kortti(oikea)
+        d = kortti(kisa)
         d.pack(fill='x')
         s = d.sisa
         otsikko(s, t('komennot')).pack(fill='x', pady=(0, 6))
-        self.esikatselu = tk.Text(s, height=6, width=10, state='disabled', wrap='char',
+        self.esikatselu = tk.Text(s, height=5, width=10, state='disabled', wrap='char',
                                   font=('Consolas', 10), bg='#070d13', fg=JAA,
                                   relief='flat', padx=10, pady=8, highlightthickness=1,
                                   highlightbackground=REUNA2, highlightcolor=REUNA2)
-        self.esikatselu.pack(fill='x', pady=(0, 10))
+        self.esikatselu.pack(fill='x', pady=(0, 8))
         r = tk.Frame(s, bg=PINTA)
         r.pack(fill='x', pady=(0, 8))
-        Nappi(r, t('kopioi'), self.kopioi, 'secondary', 40, 96).pack(side='right', padx=(8, 0))
-        Nappi(r, t('laheta'), self.laheta, 'primary', 40).pack(side='left', fill='x', expand=True)
+        Nappi(r, t('kopioi'), self.kopioi, 'secondary', 36, 96).pack(side='right', padx=(8, 0))
+        Nappi(r, t('laheta'), self.laheta, 'primary', 36).pack(side='left', fill='x', expand=True)
         r = tk.Frame(s, bg=PINTA)
         r.pack(fill='x')
-        Nappi(r, t('kaynnista'), lambda: self.ohjaus('/start'), 'success', 40).pack(
+        Nappi(r, t('kaynnista'), lambda: self.ohjaus('/start'), 'success', 36).pack(
             side='left', fill='x', expand=True)
-        Nappi(r, t('pysayta'), lambda: self.ohjaus('/stop'), 'danger', 40).pack(
+        Nappi(r, t('pysayta'), lambda: self.ohjaus('/stop'), 'danger', 36).pack(
             side='left', fill='x', expand=True, padx=(8, 0))
         tk.Label(s, textvariable=self.status, bg=PINTA, fg=HIMMEA, font=F(9), anchor='w',
-                 justify='left', wraplength=320).pack(fill='x', pady=(8, 0))
+                 justify='left', wraplength=320).pack(fill='x', pady=(4, 0))
 
         # ------------------------------------------------ oikealla: host, tila, loki
         tk.Label(sk, text=t('seuranta'), bg=BG, fg=JAA, font=F(9, True), anchor='w').pack(fill='x')
@@ -551,14 +552,16 @@ class App(tk.Tk):
         self.sk_pelaajat.pack(fill='x', pady=(4, 0))
 
         loki_k = kortti(sk, venyta=True)
+        loki_k.configure(height=250)
         loki_k.pack(fill='both', expand=True)
         ls = loki_k.sisa
         otsikko(ls, t('hostin_loki')).pack(fill='x')
         ttk.Checkbutton(ls, text=t('seuraa_chat'), variable=self.seuraa_chat).pack(
             anchor='w', pady=(2, 6))
+        self._rakenna_viestikentta(ls)
         lokiriv = tk.Frame(ls, bg=PINTA)
         lokiriv.pack(fill='both', expand=True)
-        self.loki = tk.Text(lokiriv, width=10, height=8, state='disabled', wrap='word',
+        self.loki = tk.Text(lokiriv, width=10, height=6, state='disabled', wrap='word',
                             font=('Consolas', 9), bg='#070d13', fg=TEKSTI, relief='flat',
                             padx=8, pady=6, highlightthickness=1, highlightbackground=REUNA2,
                             highlightcolor=REUNA2)
@@ -571,6 +574,7 @@ class App(tk.Tk):
         self.loki.tag_configure('chat', foreground=TEKSTI)
         self.loki.tag_configure('virhe', foreground=VIRHE)
         self.loki.tag_configure('tila', foreground=OK)
+        self.nayta_valilehti(self.valilehti)
 
     def _canvas_leveys(self, e, ikkuna_id):
         self.canvas.itemconfigure(ikkuna_id, width=e.width)
@@ -760,15 +764,6 @@ class App(tk.Tk):
         self._paivita_valinnat()
         self._paivita()
 
-    def _rulla(self, e):
-        if e.widget is self.loki:
-            self.loki.yview_scroll(-1 * (e.delta // 120), 'units')
-        elif e.widget.winfo_toplevel() is self:
-            self.canvas.yview_scroll(-1 * (e.delta // 120), 'units')
-        elif isinstance(e.widget, tk.Text):
-            e.widget.yview_scroll(-1 * (e.delta // 120), 'units')
-        return 'break'
-
     def _paivita_valinnat(self):
         j = self.jarvi
         muodot = sallitut_muodot(j, self.aika.get())
@@ -819,32 +814,30 @@ class App(tk.Tk):
         """Lähettää yksittäisen komennon (/start, /stop) samaa reittiä kuin kisan."""
         self.laheta([komento])
 
-    def laheta(self, kom=None):
+    def laheta(self, kom=None, nayta=None):
         ip, portti = self.ip.get().strip(), self.portti.get().strip()
         if not ip or not portti.isdigit():
             self.status.set(t('anna_ip_portti'))
-            return
+            return False
         if not self.salasana.get():
             self.status.set(t('anna_salasana'))
-            return
+            return False
         self._tallenna_asetukset()
         kom = kom or self.komennot()
         self.status.set(t('lahetetaan', ip=ip, portti=portti))
-        self._loki('→ ' + '  '.join(kom), 'oma')
+        self._loki('→ ' + '  '.join(nayta or kom), 'oma')
 
-        kayttaja, salasana = '', self.salasana.get()
+        salasana, tulos = self.salasana.get(), []
+        threading.Thread(target=lambda: tulos.append(http_laheta(ip, portti, '', salasana, kom)),
+                         daemon=True).start()
+        self._odota_tulosta(tulos)
+        return True
 
-        def tyo():
-            self._tulos = http_laheta(ip, portti, kayttaja, salasana, kom)
-        self._tulos = None
-        threading.Thread(target=tyo, daemon=True).start()
-        self._odota_tulosta()
-
-    def _odota_tulosta(self):
-        if self._tulos is None:
-            self.after(100, self._odota_tulosta)
+    def _odota_tulosta(self, tulos):
+        if not tulos:
+            self.after(100, lambda: self._odota_tulosta(tulos))
         else:
-            self._valmis(*self._tulos)
+            self._valmis(*tulos[0])
 
     def _valmis(self, ok, viesti):
         self.status.set(viesti)
@@ -882,6 +875,7 @@ class App(tk.Tk):
         for w in self.winfo_children():
             w.destroy()
         self.nappi.clear()
+        self._pelaajat = []
         self._ui()
         self.viehetila.set(viehetila_nimi(viehe))
         self.tulokset.set(tulos_nimi(tulos))
